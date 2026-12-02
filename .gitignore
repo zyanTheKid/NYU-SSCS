@@ -6,3 +6,6 @@ Tool-Outputs/
 htmlcov/
 .coverage
 *.zip
+dist/
+*.cdx.json
+*.cdx.bundle.json

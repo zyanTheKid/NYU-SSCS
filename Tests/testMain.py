@@ -8,8 +8,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-import main
-from merkle_proof import DefaultHasher
+from RekorMonitor import main
+from RekorMonitor.merkle_proof import DefaultHasher
 
 LOG_INDEX = 3064522293
 CHECKPOINT = {"treeID": "1193050959916656506", "treeSize": 4, "rootHash": "ab"}
@@ -39,20 +39,22 @@ def buildSmallTree() -> tuple[str, str, str]:
 
 def testGetLogEntryReturnsEntry(logEntry: dict[str, Any]) -> None:
     payload = {"some-uuid": logEntry}
-    with patch("main.requests.get", return_value=fakeResponse(payload)) as mockGet:
+    with patch(
+        "RekorMonitor.main.requests.get", return_value=fakeResponse(payload)
+    ) as mockGet:
         assert main.get_log_entry(LOG_INDEX) == logEntry
     assert mockGet.call_args.kwargs["timeout"] == main.REQUEST_TIMEOUT
 
 
 def testGetVerificationProof(logEntry: dict[str, Any]) -> None:
-    with patch("main.get_log_entry", return_value=logEntry):
+    with patch("RekorMonitor.main.get_log_entry", return_value=logEntry):
         proof = main.get_verification_proof(LOG_INDEX)
     expectedSize = logEntry["verification"]["inclusionProof"]["treeSize"]
     assert proof["treeSize"] == expectedSize
 
 
 def testGetLatestCheckpoint() -> None:
-    with patch("main.requests.get", return_value=fakeResponse(CHECKPOINT)):
+    with patch("RekorMonitor.main.requests.get", return_value=fakeResponse(CHECKPOINT)):
         assert main.get_latest_checkpoint()["treeSize"] == 4
 
 
@@ -60,7 +62,7 @@ def testInclusionValidArtifact(
     logEntry: dict[str, Any], artifactPath: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """Real signature + real inclusion proof from the A1 bundle, no network."""
-    with patch("main.get_log_entry", return_value=logEntry):
+    with patch("RekorMonitor.main.get_log_entry", return_value=logEntry):
         main.inclusion(LOG_INDEX, str(artifactPath))
     assert "Offline Verification Successful" in capsys.readouterr().out
 
@@ -70,7 +72,7 @@ def testInclusionTamperedArtifactExits(
 ) -> None:
     tamperedFile = tmp_path / "tampered.md"
     tamperedFile.write_text("not the signed content\n")
-    with patch("main.get_log_entry", return_value=logEntry):
+    with patch("RekorMonitor.main.get_log_entry", return_value=logEntry):
         with pytest.raises(SystemExit) as exitInfo:
             main.inclusion(LOG_INDEX, str(tamperedFile))
     assert exitInfo.value.code == 1
@@ -80,7 +82,7 @@ def testConsistencyValid(capsys: pytest.CaptureFixture[str]) -> None:
     oldRoot, rightNode, newRoot = buildSmallTree()
     latestCheckpoint = {"treeID": "1", "treeSize": 4, "rootHash": newRoot}
     responses = [fakeResponse(latestCheckpoint), fakeResponse({"hashes": [rightNode]})]
-    with patch("main.requests.get", side_effect=responses):
+    with patch("RekorMonitor.main.requests.get", side_effect=responses):
         main.consistency({"treeID": "1", "treeSize": 2, "rootHash": oldRoot})
     assert "Consistency Verification Successful" in capsys.readouterr().out
 
@@ -88,7 +90,7 @@ def testConsistencyValid(capsys: pytest.CaptureFixture[str]) -> None:
 def testCliCheckpointPrintsJson(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    with patch("main.requests.get", return_value=fakeResponse(CHECKPOINT)):
+    with patch("RekorMonitor.main.requests.get", return_value=fakeResponse(CHECKPOINT)):
         runCli(monkeypatch, "-c", "-d")
     output = capsys.readouterr().out
     assert "enabled debug mode" in output
@@ -102,7 +104,7 @@ def testCliInclusion(
     artifactPath: Path,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with patch("main.get_log_entry", return_value=logEntry):
+    with patch("RekorMonitor.main.get_log_entry", return_value=logEntry):
         runCli(
             monkeypatch, "--inclusion", str(LOG_INDEX), "--artifact", str(artifactPath)
         )
@@ -110,7 +112,7 @@ def testCliInclusion(
 
 
 def testCliConsistency(monkeypatch: pytest.MonkeyPatch) -> None:
-    with patch("main.consistency") as mockConsistency:
+    with patch("RekorMonitor.main.consistency") as mockConsistency:
         runCli(
             monkeypatch,
             "--consistency",
