@@ -1,20 +1,36 @@
 [project]
-name = "python-rekor-monitor-template"
+name = "rekor-monitor-app7633"
 version = "0.1.0"
-description = "Rekor Transparency Log Verifier"
+description = "Rekor Transparency Log Verifier: Checks Signatures, Inclusion and Consistency Proofs"
 license = "MIT"
 authors = [
     {name = "Atharva Pravin Pawar", email = "app7633@nyu.edu"}
 ]
 readme = "README.md"
 requires-python = ">=3.14"
+keywords = ["sigstr", "rekor", "transparency-log", "supply-chain-security"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Operating System :: OS Independent",
+    "Topic :: Security",
+]
 dependencies = [
     "requests (>=2.34.2,<3.0.0)",
     "cryptography (>=50.0.2,<51.0.0)"
 ]
 
+[project.urls]
+Homepage = "https://github.com/zyanTheKid/NYU-SSCS"
+Repository = "https://github.com/zyanTheKid/NYU-SSCS"
+Issues = "https://github.com/zyanTheKid/NYU-SSCS/issues"
+
+[project.scripts]
+rekor-monitor = "RekorMonitor.main:main"
+
 [tool.poetry]
-package-mode = false
+packages = [{include = "RekorMonitor"}]
+exclude = ["Tests"]
 
 [tool.ruff]
 line-length = 88
@@ -28,10 +44,11 @@ ignore = ["N806"]
 [tool.ruff.lint.per-file-ignores]
 # Tests use camelCase names for functions, variables and fixtures
 "Tests/*" = ["N802", "N803", "N806", "N816", "N999"]
+"RekorMonitor/*" = ["N999"]
 
 [tool.mypy]
 strict = true
-files = ["main.py", "merkle_proof.py", "util.py"]
+files = ["RekorMonitor"]
 
 [tool.bandit]
 exclude_dirs = ["Tests", ".venv"]
@@ -40,7 +57,7 @@ exclude_dirs = ["Tests", ".venv"]
 testpaths = ["Tests"]
 python_files = ["test*.py"]
 pythonpath = ["."]
-addopts = "--cov=. --cov-report=term-missing --cov-report=html"
+addopts = "--cov=RekorMonitor --cov-report=term-missing --cov-report=html"
 
 [tool.coverage.run]
 omit = ["Tests/*", "scripts/*"]

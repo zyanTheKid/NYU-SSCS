@@ -4,7 +4,7 @@ import base64
 
 import pytest
 
-from merkle_proof import (
+from RekorMonitor.merkle_proof import (
     DefaultHasher,
     RootMismatchError,
     compute_leaf_hash,

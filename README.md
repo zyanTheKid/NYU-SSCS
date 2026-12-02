@@ -10,6 +10,14 @@ A command-line tool that verifies entries in the [Sigstore Rekor](https://docs.s
 
 ## Installation
 
+### From PyPI
+
+```bash
+pip install rekor-monitor-app7633
+```
+
+### From source
+
 Requirements: Python 3.10+, [Poetry](https://python-poetry.org/).
 
 ```bash
@@ -20,6 +28,23 @@ poetry install
 ```
 
 ## Usage
+
+### Installed from PyPI
+
+```bash
+# Print the latest checkpoint
+rekor-monitor -c
+
+# Verify an artifact's signature and inclusion in the log
+rekor-monitor --inclusion <log_index> --artifact <artifact_file>
+
+# Verify consistency of an older checkpoint with the latest
+rekor-monitor --consistency --tree-id <id> --tree-size <size> --root-hash <hash>
+
+# Add -d to any command for debug output
+```
+
+### From source
 
 ```bash
 # Print the latest checkpoint
