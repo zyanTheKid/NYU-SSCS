@@ -1,0 +1,97 @@
+name: CD
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  build-sbom-attest-release:
+    name: build-sbom-attest-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the GitHub Release and upload assets
+      id-token: write # OIDC token so Sigstore can issue a signing cert
+      attestations: write # store the attestation on GitHub
+      artifact-metadata: write # artifact storage record (required by actions/attest)
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install Poetry
+        run: pipx install poetry
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: poetry
+
+      - name: Check tag matches pyproject version
+        id: meta
+        run: |
+          VERSION="$(poetry version --short)"
+          if [ "v${VERSION}" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match pyproject.toml version ${VERSION}"
+            exit 1
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+
+      - name: Install project and dev tools
+        run: poetry install --no-interaction
+
+      # a. Build with Poetry -> dist/*.whl and dist/*.tar.gz
+      - name: Build package
+        run: poetry build
+
+      # b. SBOM with cyclonedx-py, from a clean venv holding only the built wheel
+      - name: Generate SBOM (cyclonedx-py)
+        env:
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          python -m venv --without-pip .sbom-venv
+          python -m pip --python .sbom-venv/bin/python install dist/*.whl
+          mkdir -p sbom
+          poetry run cyclonedx-py environment \
+            --output-reproducible \
+            --of JSON \
+            -o "sbom/rekor-monitor-app7633-${VERSION}.cdx.json" \
+            .sbom-venv/bin/python
+
+      # c. Attest the SBOM (signed with Sigstore, stored on GitHub)
+      - name: Attest SBOM
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+          sbom-path: sbom/rekor-monitor-app7633-${{ steps.meta.outputs.version }}.cdx.json
+
+      # Bonus: SLSA build provenance for the same files
+      - name: Attest build provenance
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+
+      - name: Upload build + SBOM as workflow artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rekor-monitor-app7633-${{ steps.meta.outputs.version }}
+          path: |
+            dist/*
+            sbom/*.cdx.json
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          name: ${{ github.ref_name }}
+          body: Release version ${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/*
+            sbom/*.cdx.json
