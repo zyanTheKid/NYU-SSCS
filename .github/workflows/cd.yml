@@ -57,11 +57,7 @@ jobs:
           python -m venv --without-pip .sbom-venv
           python -m pip --python .sbom-venv/bin/python install dist/*.whl
           mkdir -p sbom
-          poetry run cyclonedx-py environment \
-            --output-reproducible \
-            --of JSON \
-            -o "sbom/rekor-monitor-app7633-${VERSION}.cdx.json" \
-            .sbom-venv/bin/python
+          poetry run cyclonedx-py environment --of JSON -o "sbom/rekor-monitor-app7633-${VERSION}.cdx.json" .sbom-venv/bin/python
 
       # c. Attest the SBOM (signed with Sigstore, stored on GitHub)
       - name: Attest SBOM
