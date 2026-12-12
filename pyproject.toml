@@ -1,6 +1,6 @@
 [project]
 name = "rekor-monitor-app7633"
-version = "0.1.0"
+version = "0.1.1"
 description = "Rekor Transparency Log Verifier: Checks Signatures, Inclusion and Consistency Proofs"
 license = "MIT"
 authors = [
