@@ -1,5 +1,9 @@
 # Python Rekor Monitor Template
 
+[![CI](https://github.com/zyanTheKid/NYU-SSCS/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/zyanTheKid/NYU-SSCS/actions/workflows/ci.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/zyanTheKid/NYU-SSCS/badge)](https://scorecard.dev/viewer/?uri=github.com/zyanTheKid/NYU-SSCS)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/18036/badge)](https://www.bestpractices.dev/projects/18036)
+
 Template code for NYU CS-GY 9223 Software Supply Chain Security.
 
 A command-line tool that verifies entries in the [Sigstore Rekor](https://docs.sigstore.dev/logging/overview/) transparency log. It can:
